@@ -29,6 +29,7 @@ model Bookings {
   rent_per_day Int
   status       Status    @default(BOOKED)
   createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now())
   user         User     @relation(fields: [user_id], references: [id])
 }
 
