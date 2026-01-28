@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authMiddleware } from "../middlewares/auth";
 import prisma from "../utils/db";
+import { date } from "zod";
 // import { success } from "zod";
 
 const bookingRouter = Router();
@@ -38,5 +39,144 @@ bookingRouter.post("/", authMiddleware, async (req, res) => {
     return res.status(401).json({ message: "Booking not registered" });
   }
 });
+
+bookingRouter.get("/:bookingId", authMiddleware, async (req, res) => {
+  const bookingId = Number(req.params.bookingId);
+  try {
+    const booking = await prisma.bookings.findUnique({
+      where: {
+        id: bookingId,
+      },
+    });
+    if (!booking) {
+      return res.status(404).json({ message: "Booking not Found" });
+    }
+    if (booking.status == "CANCELLED") {
+      return res.status(401).json({ message: "Booking is Cancelled" });
+    }
+    return res.status(201).json({
+      success: true,
+      data: [
+        {
+          id: booking.id,
+          car_name: booking.car_name,
+          days: booking.days,
+          rent_per_day: booking.rent_per_day,
+          status: booking.status,
+          totalCost: booking.days * booking.rent_per_day,
+        },
+      ],
+    });
+  } catch (error) {
+    return res.status(404).json({ message: "Booking not found" });
+  }
+});
+
+bookingRouter.put("/:bookingId", authMiddleware, async (req, res) => {
+  const bookingId = Number(req.params.bookingId);
+  const { carName, days, rent_per_day } = req.body;
+  try {
+    const booking = await prisma.bookings.findUnique({
+      where: {
+        id: bookingId,
+      },
+    });
+    if (!booking) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+    const updatedBooking = await prisma.bookings.update({
+      where: {
+        id: bookingId,
+      },
+      data: {
+        car_name: carName,
+        days: days,
+        rent_per_day: rent_per_day,
+        updatedAt: new Date(),
+        status: "BOOKED",
+      },
+    });
+    return res.status(200).json({
+      success: true,
+      data: {
+        message: "Booking updated successfully",
+        booking: {
+          id: updatedBooking.id,
+          car_name: updatedBooking.car_name,
+          days: updatedBooking.days,
+          rent_per_day: updatedBooking.rent_per_day,
+          status: updatedBooking.status,
+          totalCost: updatedBooking.days * updatedBooking.rent_per_day,
+        },
+      },
+    });
+  } catch (error) {
+    return res.status(404).json({ message: "Booking not found" });
+  }
+});
+
+bookingRouter.put("/:bookingId/completed", authMiddleware, async (req, res) => {
+  const bookingId = Number(req.params.bookingId);
+  try {
+    const booking = await prisma.bookings.findUnique({
+      where: {
+        id: bookingId,
+      },
+    });
+    if (!booking) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+    const updatedBooking = await prisma.bookings.update({
+      where: {
+        id: bookingId,
+      },
+      data: {
+        updatedAt: new Date(),
+        status: "COMPLETED",
+      },
+    });
+    return res.status(200).json({
+      success: true,
+      data: {
+        message: "Booking completed successfully",
+        booking: {
+          id: updatedBooking.id,
+          car_name: updatedBooking.car_name,
+          days: updatedBooking.days,
+          rent_per_day: updatedBooking.rent_per_day,
+          status: updatedBooking.status,
+          totalCost: updatedBooking.days * updatedBooking.rent_per_day,
+        },
+      },
+    });
+  } catch (error) {
+    return res.status(404).json({ message: "Booking not found" });
+  }
+});
+
+bookingRouter.put('/:bookingId/cancel',authMiddleware ,async(req,res)=>{
+  const bookingId = Number(req.params.bookingId);
+  try {
+    const booking = await prisma.bookings.findUnique({where:{
+      id:bookingId
+    }});
+    if(!booking){
+      return res.status(404).json({ message: "Booking not found" });
+    }
+    await prisma.bookings.update({
+      where:{
+        id:bookingId
+      },
+      data:{
+        status:"CANCELLED"
+      }
+    })
+    return res.status(200).json({
+      message:"Booking cancelled !"
+    })
+  } catch (error) {
+    return res.status(404).json({message:"Booking not found"});
+  }
+})
 
 export default bookingRouter;
