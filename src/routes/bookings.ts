@@ -154,29 +154,31 @@ bookingRouter.put("/:bookingId/completed", authMiddleware, async (req, res) => {
   }
 });
 
-bookingRouter.put('/:bookingId/cancel',authMiddleware ,async(req,res)=>{
+bookingRouter.put("/:bookingId/cancel", authMiddleware, async (req, res) => {
   const bookingId = Number(req.params.bookingId);
   try {
-    const booking = await prisma.bookings.findUnique({where:{
-      id:bookingId
-    }});
-    if(!booking){
+    const booking = await prisma.bookings.findUnique({
+      where: {
+        id: bookingId,
+      },
+    });
+    if (!booking) {
       return res.status(404).json({ message: "Booking not found" });
     }
     await prisma.bookings.update({
-      where:{
-        id:bookingId
+      where: {
+        id: bookingId,
       },
-      data:{
-        status:"CANCELLED"
-      }
-    })
+      data: {
+        status: "CANCELLED",
+      },
+    });
     return res.status(200).json({
-      message:"Booking cancelled !"
-    })
+      message: "Booking cancelled !",
+    });
   } catch (error) {
-    return res.status(404).json({message:"Booking not found"});
+    return res.status(404).json({ message: "Booking not found" });
   }
-})
+});
 
 export default bookingRouter;
