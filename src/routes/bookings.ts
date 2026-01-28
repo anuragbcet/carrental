@@ -1,8 +1,6 @@
 import { Router } from "express";
 import { authMiddleware } from "../middlewares/auth";
 import prisma from "../utils/db";
-import { date } from "zod";
-// import { success } from "zod";
 
 const bookingRouter = Router();
 
@@ -56,16 +54,14 @@ bookingRouter.get("/:bookingId", authMiddleware, async (req, res) => {
     }
     return res.status(201).json({
       success: true,
-      data: [
-        {
-          id: booking.id,
-          car_name: booking.car_name,
-          days: booking.days,
-          rent_per_day: booking.rent_per_day,
-          status: booking.status,
-          totalCost: booking.days * booking.rent_per_day,
-        },
-      ],
+      data: {
+        id: booking.id,
+        car_name: booking.car_name,
+        days: booking.days,
+        rent_per_day: booking.rent_per_day,
+        status: booking.status,
+        totalCost: booking.days * booking.rent_per_day,
+      },
     });
   } catch (error) {
     return res.status(404).json({ message: "Booking not found" });
@@ -87,6 +83,7 @@ bookingRouter.put("/:bookingId", authMiddleware, async (req, res) => {
     const updatedBooking = await prisma.bookings.update({
       where: {
         id: bookingId,
+        user_id: req.user?.id,
       },
       data: {
         car_name: carName,
@@ -121,6 +118,7 @@ bookingRouter.put("/:bookingId/completed", authMiddleware, async (req, res) => {
     const booking = await prisma.bookings.findUnique({
       where: {
         id: bookingId,
+        user_id: req.user?.id,
       },
     });
     if (!booking) {
@@ -129,6 +127,7 @@ bookingRouter.put("/:bookingId/completed", authMiddleware, async (req, res) => {
     const updatedBooking = await prisma.bookings.update({
       where: {
         id: bookingId,
+        user_id: req.user?.id,
       },
       data: {
         updatedAt: new Date(),
@@ -160,6 +159,7 @@ bookingRouter.put("/:bookingId/cancel", authMiddleware, async (req, res) => {
     const booking = await prisma.bookings.findUnique({
       where: {
         id: bookingId,
+        user_id: req.user?.id,
       },
     });
     if (!booking) {
@@ -168,6 +168,7 @@ bookingRouter.put("/:bookingId/cancel", authMiddleware, async (req, res) => {
     await prisma.bookings.update({
       where: {
         id: bookingId,
+        user_id: req.user?.id,
       },
       data: {
         status: "CANCELLED",
